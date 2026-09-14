@@ -34,6 +34,8 @@ class GrowthAgentTests(unittest.TestCase):
         self.assertIn("explanation", result["report"])
         self.assertFalse(result["governance"]["persistence_executed"])
         self.assertFalse(result["governance"]["external_action_executed"])
+        self.assertTrue(result["request_limit_receipt"]["accepted"])
+        self.assertEqual(result["request_limit_receipt"]["row_count"], 1)
         self.assertTrue(result["request_receipt"]["retry_safe"])
         self.assertEqual(result["request_receipt"], analyze_request({**payload, "generated_at": "2026-08-26T09:00:00+08:00"})["request_receipt"])
 

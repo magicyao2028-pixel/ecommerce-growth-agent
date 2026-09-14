@@ -70,6 +70,6 @@ The 2026-08-03 baseline contains seven engineered rule-isolation cases:
 
 This is regression and implementation-coverage evidence. Because the fixture was designed around known rules, the result must not be presented as real-world precision, user acceptance or business impact.
 
-## Decision gate for v1.0
+## Decision gate for a future controlled pilot
 
 Do not claim business impact until a controlled pilot establishes a baseline and post-intervention result. A successful technical demo is not proof of saved labor, increased GMV or improved profit.

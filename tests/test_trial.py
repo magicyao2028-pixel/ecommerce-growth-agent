@@ -31,6 +31,12 @@ class TrialReadinessTests(unittest.TestCase):
         self.assertTrue(report["service_receipt"]["passed"])
         self.assertTrue(report["service_receipt"]["retry_same_fingerprint"])
         self.assertFalse(report["service_receipt"]["persistence_executed"])
+        self.assertTrue(report["service_ingress"]["passed"])
+        self.assertEqual(report["service_ingress"]["max_rows"], 500)
+        self.assertEqual(report["service_ingress"]["max_canonical_json_bytes"], 262144)
+        self.assertTrue(all(
+            item["passed"] for item in report["service_ingress"]["probes"].values()
+        ))
         self.assertTrue(report["observability_summary"]["passed"])
         self.assertEqual(report["observability_summary"]["request_count"], 5)
 

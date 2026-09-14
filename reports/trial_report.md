@@ -8,10 +8,11 @@
 - Configuration-aware retry regression: PASS
 - Explanation adapter boundary and fallback: PASS
 - Service retry receipt and no-write boundary: PASS
+- Strict service-ingress limits and receipt: PASS
 - Request observability summary and no-monitoring-write boundary: PASS
 - Service response envelope and no-write declarations: PASS
 - Response-review audit and accepted-only visibility: PASS
-- Evidence claims checked: 13
+- Evidence claims checked: 14
 - External candidates screened: 2
 
 ## Pilot boundary

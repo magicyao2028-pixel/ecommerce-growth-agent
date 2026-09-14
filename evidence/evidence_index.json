@@ -103,6 +103,17 @@
       ]
     },
     {
+      "claim_id": "ECOM-INGRESS-001",
+      "statement": "The offline service rejects undocumented or oversized parsed requests before analysis and emits a validated, non-writing request-limit receipt.",
+      "artifacts": [
+        {"kind": "implementation", "path": "src/ecommerce_growth_agent/request_limits.py"},
+        {"kind": "integration", "path": "src/ecommerce_growth_agent/service_contract.py"},
+        {"kind": "tests", "path": "tests/test_service_ingress.py"},
+        {"kind": "contract", "path": "docs/openapi.yaml"},
+        {"kind": "trial", "path": "src/ecommerce_growth_agent/trial.py"}
+      ]
+    },
+    {
       "claim_id": "ECOM-OBSERVABILITY-001",
       "statement": "Caller-supplied redacted request events can be summarized deterministically for review without persistence, monitoring calls or external actions.",
       "artifacts": [

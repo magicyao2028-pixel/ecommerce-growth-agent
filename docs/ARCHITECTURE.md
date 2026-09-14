@@ -26,6 +26,7 @@ flowchart TB
       CFG[Validated business guardrails]
       H[Bounded history store]
       E[Evidence-constrained explanation adapter]
+      S[Strict service ingress]
     end
     subgraph Data
       CSV[CSV input]
@@ -37,6 +38,7 @@ flowchart TB
     CFG --> W
     CFG --> C
     C --> A
+    S --> A
     A --> T1 --> T2 --> T3 --> T4 --> T5
     A --> JSON
     JSON --> E
@@ -56,7 +58,16 @@ The browser prototype mirrors the Python domain logic for a zero-setup demonstra
 | `cli.py` | Provide a local execution interface and JSON export. |
 | `history.py` | Fingerprint source data and persist only bounded, data-minimized summary records. |
 | `explanation.py` | Build a row-free adapter context, validate citations/numbers/actions and provide deterministic fallback. |
+| `request_limits.py` | Reject unknown/non-string fields and enforce row/canonical-JSON limits before service analysis; validate the non-writing limit receipt. |
+| `service_contract.py` | Apply the service boundary and return the report, retry receipt, request-limit receipt and governance declarations. |
+| `service.py` | Expose the optional FastAPI adapter without adding it to the default runtime. |
 | `site/` | Demonstrate the product experience without a server. |
+
+## Current service-ingress boundary
+
+The offline service accepts only the documented request and sales-row fields. Every object key must be a string, `include_explanation` must be boolean when present, requests may contain at most 500 rows, and the canonical UTF-8 compact JSON representation may contain at most 262,144 bytes. These checks finish before `GrowthAgent.run` starts. An accepted response includes observed counts and policy limits in `request_limit_receipt`.
+
+This is an application-level parsed-payload control. It does not cap the raw HTTP body or concurrent connections, authenticate a caller, isolate tenants, rate-limit traffic or prove a deployed gateway is safe.
 
 ## Future service architecture
 

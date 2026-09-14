@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Release stage: v1.0 trial-readiness prototype.
+- Release stage: v1.1.0 post-M10 hardening prototype.
 - Maintenance completed: M10/10.
-- Core capability: offline KPI analysis, SKU diagnosis, prioritized actions, configurable guardrails, bounded local summary history, a governed explanation boundary, deterministic retry receipts, request observability and a validated service-response envelope.
+- Core capability: offline KPI analysis, SKU diagnosis, prioritized actions, configurable guardrails, bounded local summary history, a governed explanation boundary, deterministic retry receipts, strict service-ingress limits, request observability and a validated service-response envelope.
 - Public data: synthetic only.
 - Runtime cost: zero paid API dependency.
 
@@ -29,7 +29,15 @@ growth-agent-trial
 
 ## Next maintenance round
 
-M10 is complete. The next step is portfolio-level review or a separately confirmed maintenance wave; do not infer authentication, shared persistence or production authorization from this prototype.
+M10 remains complete. Post-M10 P2 added one bounded service-ingress hardening change; it is not M11. Any later repository change requires the portfolio control sequence or another separately confirmed contract.
+
+## Post-M10 P2 evidence
+
+- rejects unknown request and row fields plus non-string object keys before analysis;
+- validates `include_explanation` before any business-row execution;
+- accepts at most 500 rows and 262,144 bytes of canonical UTF-8 compact JSON;
+- emits and validates a deterministic `request_limit_receipt` with observed and configured limits;
+- exposes FastAPI and package version `1.1.0`, with the same boundary documented in OpenAPI and the offline trial.
 
 ## Known limitations
 
@@ -40,3 +48,4 @@ M10 is complete. The next step is portfolio-level review or a separately confirm
 - Duplicate suppression uses source filename plus data and effective-guardrail fingerprints; it is local idempotency, not distributed job coordination.
 - The optional API adapter has no authentication, shared persistence, queue, or real user pilot.
 - Request receipts are deterministic trace metadata only; they do not coordinate retries across processes or instances.
+- The canonical JSON cap is applied after parsing and does not limit raw HTTP bytes, connections or request rate. A production gateway still needs those controls.

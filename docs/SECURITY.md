@@ -12,6 +12,14 @@
 - explanation adapters receive no uploaded source rows or SKU metric table;
 - explanation output must cite known findings and recommendations, reuse only cited numbers, and preserve human approval;
 - malformed, unsafe or failed adapter output triggers the deterministic offline fallback.
+- the optional service rejects unknown request/row fields and non-string object keys before analysis;
+- service requests are capped at 500 rows and 262,144 canonical JSON bytes, and accepted responses expose a non-writing limit receipt.
+
+## Current service-ingress boundary
+
+The v1.1 boundary validates parsed application data before business analysis. It also validates `include_explanation` before any row reaches the agent. The receipt records only field names, row count, canonical byte count and policy/check metadata; it does not persist the payload.
+
+The 262,144-byte limit applies to normalized JSON after parsing. It is not a reverse-proxy body limit, connection limit, rate limiter, authentication control, tenant boundary or denial-of-service guarantee. A deployed service still needs independent controls at the server and gateway layers.
 
 ## Production threat areas
 

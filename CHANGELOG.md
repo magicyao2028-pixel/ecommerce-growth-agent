@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 - 2026-09-14
+
+- added a strict pre-analysis service-ingress boundary for known request and row fields, string object keys and boolean explanation mode;
+- capped service requests at 500 rows and 262,144 bytes of canonical UTF-8 compact JSON;
+- added a deterministic, non-writing request-limit receipt and response-envelope validation;
+- aligned the optional FastAPI metadata, package version, OpenAPI contract, trial evidence and limitations;
+- kept raw HTTP body limiting, rate limiting, authentication and production traffic protection explicitly out of scope.
+
 ## 1.0.0 - 2026-09-02
 
 - added response-review audit matched to the deterministic request fingerprint;

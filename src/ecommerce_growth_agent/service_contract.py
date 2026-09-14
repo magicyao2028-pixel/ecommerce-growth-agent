@@ -6,6 +6,7 @@ from .agent import GrowthAgent
 from .config import BusinessThresholds
 from .explanation import explain_report
 from .request_receipt import build_request_receipt
+from .request_limits import validate_request_limits
 
 
 SERVICE_SCHEMA_VERSION = "1.0"
@@ -13,11 +14,9 @@ SERVICE_SCHEMA_VERSION = "1.0"
 
 def analyze_request(payload: dict[str, Any]) -> dict[str, Any]:
     """Validate a service request and return an offline, non-writing response."""
-    if not isinstance(payload, dict):
-        raise ValueError("service request must be an object")
+    request_limit_receipt = validate_request_limits(payload)
     rows = payload.get("rows")
-    if not isinstance(rows, list) or not rows:
-        raise ValueError("service request rows must be a non-empty list")
+    include_explanation = payload.get("include_explanation", False)
     generated_at = payload.get("generated_at")
     if generated_at is not None and not isinstance(generated_at, str):
         raise ValueError("generated_at must be a string or null")
@@ -28,17 +27,16 @@ def analyze_request(payload: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("thresholds must be an object")
         thresholds = BusinessThresholds.from_mapping(raw_thresholds)
     report = GrowthAgent(thresholds).run(rows, generated_at=generated_at)
-    if payload.get("include_explanation") is True:
+    if include_explanation:
         report["explanation"] = explain_report(report)
-    elif payload.get("include_explanation") not in (None, False):
-        raise ValueError("include_explanation must be boolean")
     return {
         "schema_version": SERVICE_SCHEMA_VERSION,
         "status": "ok",
+        "request_limit_receipt": request_limit_receipt,
         "request_receipt": build_request_receipt(
             rows,
             thresholds or BusinessThresholds(),
-            payload.get("include_explanation") is True,
+            include_explanation,
         ),
         "report": report,
         "governance": {

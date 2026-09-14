@@ -76,6 +76,8 @@ This hypothesis has not yet been validated with a controlled user pilot. The pub
 | FR-10 | Enforce retention | Must | Age and record-count limits are applied whenever history is appended. |
 | FR-11 | Constrain explanations | Must | Every explanation item cites declared finding and recommendation references and preserves source evidence. |
 | FR-12 | Fall back safely | Must | Unknown citations, unsupported numbers, unsafe action language, malformed output, or adapter failure returns a deterministic explanation. |
+| FR-13 | Bound service ingress | Must | Unknown request/row fields, non-string keys, more than 500 rows and canonical JSON above 262,144 bytes fail before analysis. |
+| FR-14 | Expose limit evidence | Must | Every accepted service request returns a deterministic, non-writing receipt with observed and configured limits. |
 
 ## 7. Non-functional requirements
 
@@ -84,6 +86,7 @@ This hypothesis has not yet been validated with a controlled user pilot. The pub
 - **Cost:** the MVP must run without a paid model API.
 - **Performance:** a 10,000-row CSV should complete within five seconds on a normal laptop in a future benchmark.
 - **Reliability:** calculation rules must be covered by automated tests.
+- **Service boundary:** parsed service payloads must pass field, type, row-count and canonical-byte checks before business analysis.
 - **Safety:** the product must not execute external commercial actions; explanation adapters receive no source rows and cannot recalculate metrics.
 
 ## 8. Core user flow
@@ -137,5 +140,7 @@ This hypothesis has not yet been validated with a controlled user pilot. The pub
 - **v0.4:** bounded local analysis history and retention controls;
 - **v0.5:** reviewer trial and evidence package;
 - **v0.6:** evidence-constrained explanation adapter with deterministic fallback;
-- **v0.7:** API, permissions, audit logs and controlled integrations;
-- **v1.0:** measured pilot and production-readiness review.
+- **v0.7:** versioned offline API contract and optional FastAPI adapter;
+- **v0.8–v1.0:** retry receipt, observability summary, response-envelope validation and response-review audit;
+- **v1.1:** strict parsed-payload service ingress and reviewable request-limit receipt;
+- **future controlled pilot:** authentication, role checks, live-data validation and production-readiness review under a separate contract.

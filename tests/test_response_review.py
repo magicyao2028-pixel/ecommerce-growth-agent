@@ -8,6 +8,26 @@ class ResponseReviewTests(unittest.TestCase):
         self.fingerprint = "sha256:" + "a" * 64
         self.response = {
             "schema_version": "1.0", "status": "ok", "report": {},
+            "request_limit_receipt": {
+                "schema_version": "1.0",
+                "policy_id": "service-ingress-v1",
+                "accepted": True,
+                "request_fields": ["rows"],
+                "row_count": 1,
+                "canonical_json_bytes": 100,
+                "limits": {"max_rows": 500, "max_canonical_json_bytes": 262144},
+                "checks": {
+                    "known_request_fields": True,
+                    "string_object_keys": True,
+                    "include_explanation_boolean": True,
+                    "canonical_json_within_limit": True,
+                    "validated_before_analysis": True,
+                },
+                "canonicalization": "utf-8_sorted_keys_compact_json",
+                "raw_http_body_limited": False,
+                "persistence_executed": False,
+                "external_action_executed": False,
+            },
             "request_receipt": {"request_fingerprint": self.fingerprint, "persistence_executed": False, "deduplication_executed": False},
             "governance": {"persistence_executed": False, "external_action_executed": False, "human_approval_required": True},
         }

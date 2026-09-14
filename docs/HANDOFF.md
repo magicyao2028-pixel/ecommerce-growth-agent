@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Release: v1.0.0
+- Release: v1.1.0
 - Maintenance rounds completed: 10/10
 - Runtime: offline Python 3.10+, no third-party runtime dependencies
 - Public data: synthetic only
@@ -62,4 +62,13 @@ python -m unittest discover -s tests -v
 
 ## Next planned round
 
-The planned ten-round sequence is complete. Any later authentication, shared persistence, distributed coordination, live-data pilot or production integration requires a separately confirmed evidence-backed contract.
+The planned ten-round sequence remains complete. Post-M10 P2 added one bounded service-ingress hardening change; it is not M11. Any later authentication, shared persistence, distributed coordination, live-data pilot or production integration requires a separately confirmed evidence-backed contract.
+
+## Post-M10 P2 service-ingress evidence
+
+- only known top-level and sales-row fields with string object keys are accepted;
+- `include_explanation` is validated as boolean before business analysis;
+- row count is capped at 500 and canonical UTF-8 compact JSON at 262,144 bytes;
+- accepted requests return a deterministic `request_limit_receipt` that is validated by the response envelope;
+- package, optional FastAPI metadata and OpenAPI are aligned at `1.1.0`;
+- this does not implement a raw HTTP body cap, rate limiting, authentication or deployed traffic protection.

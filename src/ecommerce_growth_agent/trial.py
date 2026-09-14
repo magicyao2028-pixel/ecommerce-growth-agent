@@ -14,6 +14,11 @@ from .history import AnalysisHistoryStore, fingerprint_rows
 from .explanation import explain_report
 from .service_contract import analyze_request
 from .observability import summarize_request_observability
+from .request_limits import (
+    MAX_CANONICAL_JSON_BYTES,
+    MAX_REQUEST_ROWS,
+    validate_request_limit_receipt,
+)
 from .service_response import validate_service_response
 from .response_review import audit_response_review_feedback
 
@@ -167,6 +172,47 @@ def run_trial(root: Path) -> dict[str, Any]:
         "persistence_executed": service_first["request_receipt"]["persistence_executed"],
         "deduplication_executed": service_first["request_receipt"]["deduplication_executed"],
     }
+    ingress_receipt = validate_request_limit_receipt(
+        service_first["request_limit_receipt"]
+    )
+    limit_rows = (rows * ((MAX_REQUEST_ROWS // len(rows)) + 1))[: MAX_REQUEST_ROWS + 1]
+    oversized_row = dict(rows[0], product_name="x" * MAX_CANONICAL_JSON_BYTES)
+    invalid_order_row = dict(rows[0], clicks=int(rows[0]["impressions"]) + 1)
+    ingress_probes = {
+        "unknown_field": _service_rejection_probe(
+            {**service_payload, "unexpected": True},
+            "unknown service request fields",
+        ),
+        "row_limit": _service_rejection_probe(
+            {"rows": limit_rows},
+            "rows exceed maximum of 500",
+        ),
+        "canonical_byte_limit": _service_rejection_probe(
+            {"rows": [oversized_row]},
+            "canonical JSON exceeds maximum",
+        ),
+        "include_explanation_first": _service_rejection_probe(
+            {"rows": [invalid_order_row], "include_explanation": "yes"},
+            "include_explanation must be boolean",
+        ),
+    }
+    service_ingress_check = {
+        "passed": (
+            ingress_receipt["valid"] is True
+            and ingress_receipt["row_count"] == len(rows)
+            and ingress_receipt["max_rows"] == MAX_REQUEST_ROWS
+            and ingress_receipt["max_canonical_json_bytes"]
+            == MAX_CANONICAL_JSON_BYTES
+            and all(probe["passed"] for probe in ingress_probes.values())
+        ),
+        "policy_id": ingress_receipt["policy_id"],
+        "row_count": ingress_receipt["row_count"],
+        "canonical_json_bytes": ingress_receipt["canonical_json_bytes"],
+        "max_rows": MAX_REQUEST_ROWS,
+        "max_canonical_json_bytes": MAX_CANONICAL_JSON_BYTES,
+        "raw_http_body_limited": False,
+        "probes": ingress_probes,
+    }
     observability_events = json.loads((root / "data" / "request_observability.json").read_text(encoding="utf-8"))
     observability_summary = summarize_request_observability(observability_events)
     observability_check = {
@@ -251,6 +297,7 @@ def run_trial(root: Path) -> dict[str, Any]:
         feedback_runtime["passed"],
         explanation_check["passed"],
         service_receipt_check["passed"],
+        service_ingress_check["passed"],
         response_check["valid"],
         response_review["accepted_count"] == 1
         and response_review["excluded_count"] == 2
@@ -276,6 +323,7 @@ def run_trial(root: Path) -> dict[str, Any]:
         "feedback_regression": {**feedback_check, **feedback_runtime},
         "explanation_boundary": explanation_check,
         "service_receipt": service_receipt_check,
+        "service_ingress": service_ingress_check,
         "service_response": response_check,
         "response_review": response_review,
         "observability_summary": observability_check,
@@ -297,6 +345,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"- Configuration-aware retry regression: {'PASS' if report['feedback_regression']['passed'] else 'FAIL'}",
         f"- Explanation adapter boundary and fallback: {'PASS' if report['explanation_boundary']['passed'] else 'FAIL'}",
         f"- Service retry receipt and no-write boundary: {'PASS' if report['service_receipt']['passed'] else 'FAIL'}",
+        f"- Strict service-ingress limits and receipt: {'PASS' if report['service_ingress']['passed'] else 'FAIL'}",
         f"- Request observability summary and no-monitoring-write boundary: {'PASS' if report['observability_summary']['passed'] else 'FAIL'}",
         f"- Service response envelope and no-write declarations: {'PASS' if report['service_response']['valid'] else 'FAIL'}",
         f"- Response-review audit and accepted-only visibility: {'PASS' if report['response_review']['accepted_count'] == 1 and report['response_review']['excluded_count'] == 2 else 'FAIL'}",
@@ -308,6 +357,17 @@ def render_markdown(report: dict[str, Any]) -> str:
         *[f"- {item}" for item in report["boundaries"]],
         "",
     ])
+
+
+def _service_rejection_probe(
+    payload: dict[str, Any], expected_error: str
+) -> dict[str, Any]:
+    try:
+        analyze_request(payload)
+    except ValueError as exc:
+        error = str(exc)
+        return {"passed": expected_error in error, "error": error}
+    return {"passed": False, "error": "request was accepted"}
 
 
 def write_trial_report(root: Path, json_output: Path, markdown_output: Path) -> dict[str, Any]:

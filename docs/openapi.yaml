@@ -1,74 +1,226 @@
 openapi: 3.1.0
 info:
   title: E-commerce Growth Agent API
-  version: 0.2.0-draft
-  description: Draft API contract for the planned service version.
+  version: 1.1.0
+  description: >-
+    Optional offline FastAPI boundary. It validates parsed JSON before deterministic
+    analysis and performs no authentication, persistence or external business action.
+servers:
+  - url: http://127.0.0.1:8000
 paths:
-  /analyses:
+  /health:
+    get:
+      summary: Check local service liveness
+      operationId: health
+      responses:
+        "200":
+          description: Local adapter is running
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status, service]
+                properties:
+                  status: {type: string, const: ok}
+                  service: {type: string, const: ecommerce-growth-agent}
+  /v1/analyze:
     post:
-      summary: Run a controlled e-commerce analysis
-      operationId: createAnalysis
+      summary: Run bounded deterministic analysis
+      operationId: analyze
+      description: >-
+        Accepts at most 500 rows and 262,144 bytes of canonical UTF-8 compact JSON.
+        The byte cap is evaluated after JSON parsing; it is not a raw HTTP body or
+        traffic-rate limit.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [rows]
-              properties:
-                rows:
-                  type: array
-                  minItems: 1
-                  items:
-                    $ref: "#/components/schemas/SalesRow"
+              $ref: "#/components/schemas/AnalyzeRequest"
       responses:
         "200":
-          description: Structured analysis report
+          description: Analysis completed without persistence or external action
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AnalysisReport"
-        "400":
-          description: Invalid input data
-        "429":
-          description: Rate limit exceeded
-        "500":
-          description: Unexpected server error
+                $ref: "#/components/schemas/AnalyzeResponse"
+        "422":
+          description: Request parsing, boundary or business validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [detail]
+                properties:
+                  detail: {}
 components:
   schemas:
+    AnalyzeRequest:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      x-canonical-json-max-bytes: 262144
+      properties:
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/SalesRow"
+        generated_at:
+          type: [string, "null"]
+          format: date-time
+        thresholds:
+          oneOf:
+            - $ref: "#/components/schemas/BusinessThresholds"
+            - type: "null"
+        include_explanation:
+          type: boolean
+          default: false
     SalesRow:
       type: object
-      required: [date, sku, product_name, category, impressions, clicks, orders, units, revenue, ad_spend, cost, stock]
+      additionalProperties: false
+      required:
+        - date
+        - sku
+        - product_name
+        - category
+        - impressions
+        - clicks
+        - orders
+        - units
+        - revenue
+        - ad_spend
+        - cost
+        - stock
       properties:
-        date: { type: string, format: date }
-        sku: { type: string, minLength: 1 }
-        product_name: { type: string, minLength: 1 }
-        category: { type: string }
-        impressions: { type: integer, minimum: 0 }
-        clicks: { type: integer, minimum: 0 }
-        orders: { type: integer, minimum: 0 }
-        units: { type: integer, minimum: 0 }
-        revenue: { type: number, minimum: 0 }
-        ad_spend: { type: number, minimum: 0 }
-        cost: { type: number, minimum: 0 }
-        stock: { type: integer, minimum: 0 }
-    AnalysisReport:
+        date: {type: string, format: date}
+        sku: {type: string, minLength: 1}
+        product_name: {type: string, minLength: 1}
+        category: {type: string}
+        impressions: {type: integer, minimum: 0}
+        clicks: {type: integer, minimum: 0}
+        orders: {type: integer, minimum: 0}
+        units: {type: integer, minimum: 0}
+        revenue: {type: number, minimum: 0}
+        ad_spend: {type: number, minimum: 0}
+        cost: {type: number, minimum: 0}
+        stock: {type: integer, minimum: 0}
+    BusinessThresholds:
       type: object
-      required: [generated_at, summary, findings, recommendations, trace]
+      additionalProperties: false
       properties:
-        generated_at: { type: string, format: date-time }
-        data_freshness: { type: string }
-        summary: { type: object, additionalProperties: true }
-        findings:
+        low_ctr: {type: number, minimum: 0, maximum: 1}
+        low_conversion_rate: {type: number, minimum: 0, maximum: 1}
+        low_ad_roi: {type: number, minimum: 0}
+        stockout_cover_days: {type: number, minimum: 0}
+        overstock_cover_days: {type: number, minimum: 0}
+    AnalyzeResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - schema_version
+        - status
+        - request_limit_receipt
+        - request_receipt
+        - report
+        - governance
+      properties:
+        schema_version: {type: string, const: "1.0"}
+        status: {type: string, const: ok}
+        request_limit_receipt:
+          $ref: "#/components/schemas/RequestLimitReceipt"
+        request_receipt:
+          $ref: "#/components/schemas/RequestReceipt"
+        report:
+          type: object
+          additionalProperties: true
+        governance:
+          $ref: "#/components/schemas/Governance"
+    RequestLimitReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - schema_version
+        - policy_id
+        - accepted
+        - request_fields
+        - row_count
+        - canonical_json_bytes
+        - limits
+        - checks
+        - canonicalization
+        - raw_http_body_limited
+        - persistence_executed
+        - external_action_executed
+      properties:
+        schema_version: {type: string, const: "1.0"}
+        policy_id: {type: string, const: service-ingress-v1}
+        accepted: {type: boolean, const: true}
+        request_fields:
           type: array
+          uniqueItems: true
           items:
-            type: object
-            required: [sku, severity, code, evidence, recommended_action]
-            properties:
-              sku: { type: string }
-              severity: { type: string, enum: [critical, high, medium, low] }
-              code: { type: string }
-              evidence: { type: string }
-              recommended_action: { type: string }
-        recommendations: { type: array, items: { type: object, additionalProperties: true } }
-        trace: { type: array, items: { type: object, additionalProperties: true } }
+            type: string
+            enum: [rows, generated_at, thresholds, include_explanation]
+        row_count: {type: integer, minimum: 1, maximum: 500}
+        canonical_json_bytes: {type: integer, minimum: 1, maximum: 262144}
+        limits:
+          type: object
+          additionalProperties: false
+          required: [max_rows, max_canonical_json_bytes]
+          properties:
+            max_rows: {type: integer, const: 500}
+            max_canonical_json_bytes: {type: integer, const: 262144}
+        checks:
+          type: object
+          additionalProperties: false
+          required:
+            - known_request_fields
+            - string_object_keys
+            - include_explanation_boolean
+            - canonical_json_within_limit
+            - validated_before_analysis
+          properties:
+            known_request_fields: {type: boolean, const: true}
+            string_object_keys: {type: boolean, const: true}
+            include_explanation_boolean: {type: boolean, const: true}
+            canonical_json_within_limit: {type: boolean, const: true}
+            validated_before_analysis: {type: boolean, const: true}
+        canonicalization: {type: string, const: utf-8_sorted_keys_compact_json}
+        raw_http_body_limited: {type: boolean, const: false}
+        persistence_executed: {type: boolean, const: false}
+        external_action_executed: {type: boolean, const: false}
+    RequestReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - request_fingerprint
+        - idempotency_scope
+        - retry_safe
+        - generated_at_included
+        - persistence_executed
+        - deduplication_executed
+      properties:
+        request_fingerprint:
+          type: string
+          pattern: "^sha256:[0-9a-f]{64}$"
+        idempotency_scope: {type: string}
+        retry_safe: {type: boolean, const: true}
+        generated_at_included: {type: boolean, const: false}
+        persistence_executed: {type: boolean, const: false}
+        deduplication_executed: {type: boolean, const: false}
+    Governance:
+      type: object
+      additionalProperties: false
+      required:
+        - authentication_required
+        - persistence_executed
+        - external_action_executed
+        - human_approval_required
+      properties:
+        authentication_required: {type: boolean, const: true}
+        persistence_executed: {type: boolean, const: false}
+        external_action_executed: {type: boolean, const: false}
+        human_approval_required: {type: boolean, const: true}
